@@ -4,6 +4,8 @@
 
 A proof-gated merge referee for pull requests. An attacker agent probes the PR's build, a deterministic checker confirms real exploits, a defender agent patches them, the patch is attacked again, and each confirmed exploit becomes a regression test before policy allows the merge.
 
+**Live demo: [sparring-partner-fkutnkspwhoncxf5a7wb2a.streamlit.app](https://sparring-partner-fkutnkspwhoncxf5a7wb2a.streamlit.app/)**
+
 [Architecture](docs/architecture.md) · [Decision records](docs/adr) · [Test and benchmark evidence](docs/evidence) · [Demo video script](docs/demo-video-script.md)
 
 ## Why
@@ -97,7 +99,7 @@ The repository is ready to deploy as is: the entry file is `streamlit_app.py` at
 4. Click **Advanced settings**. Set **Python version** to **3.12**. Leave **Secrets** empty to run the offline agents. Click **Save**.
 5. Click **Deploy**. The first build installs the requirements and takes a few minutes; the logs show progress on the right.
 6. When the app opens, pick a pull request, click **Run bout** and watch the timeline. PR #41 runs the full loop: two exploits, three fix rounds and two regression tests. The **Benchmark** tab runs all five.
-7. Copy the app URL from the browser. That is the live link.
+7. Copy the app URL from the browser. That is the live link. The hosted demo of this repository runs at https://sparring-partner-fkutnkspwhoncxf5a7wb2a.streamlit.app/.
 
 Notes:
 
