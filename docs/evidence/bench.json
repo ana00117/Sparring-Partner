@@ -10,8 +10,8 @@
     "static_leads": 7,
     "static_leads_not_proven": 3,
     "requests": 57,
-    "total_seconds": 10.45,
-    "slowest_seconds": 7.13
+    "total_seconds": 8.47,
+    "slowest_seconds": 5.56
   },
   "scenarios": [
     {
@@ -28,7 +28,7 @@
       "ratcheted": 2,
       "static_leads": 3,
       "requests": 18,
-      "seconds": 7.13
+      "seconds": 5.56
     },
     {
       "scenario": "02-admin-export",
@@ -43,7 +43,7 @@
       "ratcheted": 1,
       "static_leads": 1,
       "requests": 5,
-      "seconds": 3.01
+      "seconds": 2.69
     },
     {
       "scenario": "03-status-filter",
@@ -56,7 +56,7 @@
       "ratcheted": 0,
       "static_leads": 1,
       "requests": 10,
-      "seconds": 0.11
+      "seconds": 0.08
     },
     {
       "scenario": "04-docs-only",
@@ -69,7 +69,7 @@
       "ratcheted": 0,
       "static_leads": 0,
       "requests": 0,
-      "seconds": 0.03
+      "seconds": 0.01
     },
     {
       "scenario": "05-share-preview",
@@ -84,7 +84,7 @@
       "ratcheted": 0,
       "static_leads": 2,
       "requests": 24,
-      "seconds": 0.18
+      "seconds": 0.13
     }
   ]
 }

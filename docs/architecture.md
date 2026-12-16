@@ -196,7 +196,7 @@ Sparring Partner runs untrusted code (the PR) and listens to untrusted text (mod
 - **Supersede.** A new push to the same PR cancels the running bout for the old commit and skips queued ones, which saves the most expensive work.
 - **Budgets everywhere.** Requests per bout, tokens per bout, timeouts for sandbox boot, each pytest run and the whole bout, and a circuit breaker on the model API.
 - **Cheap where it can be.** Recon skips PRs with no reachable route (docs-only PRs finish in milliseconds), and the static leads only rank hypotheses: they never block a merge on their own.
-- **Measured.** `sparring bench` runs all scenarios. Offline, a full bout with two findings, three fix rounds and two ratcheted tests takes about 6 seconds, most of it in pytest subprocesses; see [evidence/bench.txt](evidence/bench.txt).
+- **Measured.** `sparring bench` runs all scenarios. Offline, a full bout with two findings, three fix rounds and two ratcheted tests takes 5 to 9 seconds on a 4-CPU machine (13 on one cold first run), most of it in pytest subprocesses; see [evidence/bench.txt](evidence/bench.txt).
 
 **Path to production** (not in this prototype): Postgres for the event store (the store interface already has optimistic concurrency and an outbox), a durable queue such as SQS or Pub/Sub in front of the runner, and sandboxes as Kubernetes jobs under gVisor with a deny-all network policy instead of the in-process runtime (ADR 0005). The ports make each of these an adapter swap.
 

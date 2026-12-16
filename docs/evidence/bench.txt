@@ -1,10 +1,12 @@
+Generated 2026-12-16T23:25:35Z on Linux x86_64, 4 CPUs, Python 3.12.3
+
 Running 5 scenarios
 
-  ok  01-agent-search    FIXED     expected FIXED     2 proven, 3 static leads, 7.1s
-  ok  02-admin-export    FIXED     expected FIXED     1 proven, 1 static lead, 3.0s
+  ok  01-agent-search    FIXED     expected FIXED     2 proven, 3 static leads, 5.6s
+  ok  02-admin-export    FIXED     expected FIXED     1 proven, 1 static lead, 2.7s
   ok  03-status-filter   PASS      expected PASS      0 proven, 1 static lead, 0.1s
   ok  04-docs-only       PASS      expected PASS      0 proven, 0 static leads, 0.0s
-  ok  05-share-preview   BLOCKED   expected BLOCKED   1 proven, 2 static leads, 0.2s
+  ok  05-share-preview   BLOCKED   expected BLOCKED   1 proven, 2 static leads, 0.1s
 
   scenarios                  5
   verdict accuracy           100%
@@ -16,7 +18,7 @@ Running 5 scenarios
   static leads               7
   static leads not proven    3
   requests                   57
-  total seconds              10.45
-  slowest seconds            7.13
+  total seconds              8.47
+  slowest seconds            5.56
 
 Wrote docs/evidence/bench.json

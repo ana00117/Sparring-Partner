@@ -24,7 +24,11 @@ fi
     ruff format --check .
 } > "$out/lint.txt" 2>&1
 
-sparring bench --data "$data" --json "$out/bench.json" > "$out/bench.txt" 2>&1
+{
+    echo "Generated $(date -u +%Y-%m-%dT%H:%M:%SZ) on $(uname -sm), $(python -c 'import os; print(os.cpu_count())') CPUs, $(python --version)"
+    echo
+    sparring bench --data "$data" --json "$out/bench.json"
+} > "$out/bench.txt" 2>&1
 rm -rf "$data"
 
 sparring demo 01-agent-search --data "$data" --plain > "$out/demo-01-agent-search.txt" 2>&1
