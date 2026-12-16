@@ -4,6 +4,8 @@
 
 A proof-gated merge referee for pull requests. An attacker agent probes the PR's build, a deterministic checker confirms real exploits, a defender agent patches them, the patch is attacked again, and each confirmed exploit becomes a regression test before policy allows the merge.
 
+Each full check of one pull request is called a **bout**, like a round in a sparring match: the attacker attacks, the referee confirms what is proven, the defender patches, the patch is attacked again, and the bout ends with a verdict.
+
 **Live demo: [sparring-partner-fkutnkspwhoncxf5a7wb2a.streamlit.app](https://sparring-partner-fkutnkspwhoncxf5a7wb2a.streamlit.app/)**
 
 [Architecture](docs/architecture.md) · [Decision records](docs/adr) · [Test and benchmark evidence](docs/evidence) · [Demo video script](docs/demo-video-script.md)
