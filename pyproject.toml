@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sparring-partner"
+version = "0.1.0"
+description = "A merge gate that proves exploits against a PR's preview build, verifies the fix and ratchets the exploit into a regression test."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "httpx2>=2.0",
+    "pydantic>=2.8",
+    "cryptography>=43",
+]
+
+[project.optional-dependencies]
+claude = ["anthropic>=2.0"]
+ui = ["streamlit>=1.50"]
+dev = ["pytest>=8", "hypothesis>=6.100", "ruff>=0.8"]
+
+[project.scripts]
+sparring = "sparring.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sparring*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["targets", "docs/evidence"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+markers = ["opa: needs the opa binary on PATH"]

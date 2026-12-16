@@ -1,0 +1,7 @@
+number = 42
+title = "Add tenant export for the support team"
+author = "dana-support"
+author_kind = "human"
+summary = "A human adds a CSV-style export under /admin but forgets the admin check."
+expect = "FIXED"
+seeded = ["CWE-862"]

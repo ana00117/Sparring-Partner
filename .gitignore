@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.sparring/
+.pytest_cache/
+.ruff_cache/
+.streamlit/secrets.toml
+*.pem
+!*.pub.pem
+.sparring-evidence/
+.ci/
+.hypothesis/

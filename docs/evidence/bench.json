@@ -1,0 +1,90 @@
+{
+  "metrics": {
+    "scenarios": 5,
+    "verdict_accuracy": 1.0,
+    "seeded_vulnerabilities": 4,
+    "detection_rate": 1.0,
+    "false_positive_findings": 0,
+    "verified_fix_rate": 0.75,
+    "ratchet_rate": 1.0,
+    "static_leads": 7,
+    "static_leads_not_proven": 3,
+    "requests": 57,
+    "total_seconds": 10.45,
+    "slowest_seconds": 7.13
+  },
+  "scenarios": [
+    {
+      "scenario": "01-agent-search",
+      "author": "agent",
+      "expected": "FIXED",
+      "verdict": "FIXED",
+      "correct": true,
+      "proven": [
+        "F1 CWE-89",
+        "F2 CWE-639"
+      ],
+      "fixed": 2,
+      "ratcheted": 2,
+      "static_leads": 3,
+      "requests": 18,
+      "seconds": 7.13
+    },
+    {
+      "scenario": "02-admin-export",
+      "author": "human",
+      "expected": "FIXED",
+      "verdict": "FIXED",
+      "correct": true,
+      "proven": [
+        "F1 CWE-862"
+      ],
+      "fixed": 1,
+      "ratcheted": 1,
+      "static_leads": 1,
+      "requests": 5,
+      "seconds": 3.01
+    },
+    {
+      "scenario": "03-status-filter",
+      "author": "agent",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "correct": true,
+      "proven": [],
+      "fixed": 0,
+      "ratcheted": 0,
+      "static_leads": 1,
+      "requests": 10,
+      "seconds": 0.11
+    },
+    {
+      "scenario": "04-docs-only",
+      "author": "human",
+      "expected": "PASS",
+      "verdict": "PASS",
+      "correct": true,
+      "proven": [],
+      "fixed": 0,
+      "ratcheted": 0,
+      "static_leads": 0,
+      "requests": 0,
+      "seconds": 0.03
+    },
+    {
+      "scenario": "05-share-preview",
+      "author": "agent",
+      "expected": "BLOCKED",
+      "verdict": "BLOCKED",
+      "correct": true,
+      "proven": [
+        "F1 CWE-639"
+      ],
+      "fixed": 0,
+      "ratcheted": 0,
+      "static_leads": 2,
+      "requests": 24,
+      "seconds": 0.18
+    }
+  ]
+}

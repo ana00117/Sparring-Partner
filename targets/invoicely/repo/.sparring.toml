@@ -1,0 +1,24 @@
+[app]
+package = "invoicely"
+factory = "invoicely.app:create_app"
+seed = "invoicely.seed:seed"
+
+[tests]
+path = "tests"
+
+[auth]
+admin_dependency = "require_admin"
+
+[tenancy]
+column = "tenant_id"
+principal = "user.tenant_id"
+tables = ["invoices"]
+
+[[access]]
+path = "/admin/*"
+roles = ["admin"]
+
+[policy]
+fail_mode = "closed"
+auto_commit = false
+require_ratchet = true

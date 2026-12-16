@@ -1,0 +1,18 @@
+{
+  "AgentCallRecorded.v1": "3158588f950fb39e",
+  "AttackAttempted.v1": "fa51fac335c5ca92",
+  "AttackRoundCompleted.v1": "eaa088ec8f89e8d0",
+  "BoutCancelled.v1": "0f2d2dc26e2408fa",
+  "BoutCompensated.v1": "86a4e237d9ce9576",
+  "BoutRequested.v1": "32a194172dc47edf",
+  "ExploitConfirmed.v1": "8e140d3b2f9dbc25",
+  "FindingEscalated.v1": "ad163476ef7fd2aa",
+  "PatchProposed.v1": "4f6168ff8f9f6823",
+  "PatchRejected.v1": "8e1f47a5ee0d50d4",
+  "PatchVerified.v1": "6f3112c8b9069326",
+  "ReconCompleted.v1": "16d181382395114a",
+  "RegressionTestSynthesized.v1": "55b4ede3781faaea",
+  "SandboxReady.v1": "81f3468058e3c37c",
+  "SandboxTornDown.v1": "af9ccbf9088e5220",
+  "VerdictIssued.v1": "529d2c1196c8c62e"
+}

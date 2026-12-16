@@ -1,0 +1,20 @@
+sparring/policy/rego/gate_test.rego:68:
+data.sparring.gate_test.test_partial_coverage_without_findings_is_inconclusive: PASS (2.610115ms)
+sparring/policy/rego/gate_test.rego:47:
+data.sparring.gate_test.test_missing_ratchet_allowed_when_not_required: PASS (3.716ms)
+sparring/policy/rego/gate_test.rego:41:
+data.sparring.gate_test.test_missing_ratchet_blocks: PASS (4.522302ms)
+sparring/policy/rego/gate_test.rego:34:
+data.sparring.gate_test.test_escalated_finding_blocks: PASS (4.834311ms)
+sparring/policy/rego/gate_test.rego:61:
+data.sparring.gate_test.test_unfinished_bout_can_fail_open: PASS (2.976612ms)
+sparring/policy/rego/gate_test.rego:54:
+data.sparring.gate_test.test_unfinished_bout_fails_closed: PASS (1.787707ms)
+sparring/policy/rego/gate_test.rego:19:
+data.sparring.gate_test.test_verified_fix_needs_a_human: PASS (1.104737ms)
+sparring/policy/rego/gate_test.rego:13:
+data.sparring.gate_test.test_clean_bout_passes: PASS (1.111511ms)
+sparring/policy/rego/gate_test.rego:25:
+data.sparring.gate_test.test_auto_commit_for_humans_only: PASS (2.365522ms)
+--------------------------------------------------------------------------------
+PASS: 9/9

@@ -1,0 +1,62 @@
+Sparring Partner vs local/invoicely PR #41: Inline invoice lookup and add customer search
+Agents: offline (deterministic red and blue agents). Policy: opa 2026.12.1.
+
+  SYSTEM   PR #41 by codegen-agent[bot] (a coding agent)
+           Inline invoice lookup and add customer search
+  SYSTEM   Recon: 2 reachable route(s)
+           3 hypotheses, 3 static leads. Routes: GET /invoices/search, GET /invoices/{invoice_id}
+  SYSTEM   Sandbox sbx-6bad436c45 up
+           attack the PR head, in-process, egress denied
+  REFEREE  EXPLOIT CONFIRMED F1: SQL injection (CWE-89)
+           GET /invoices/search. attacker (globex) received 3 canary tokens owned by acme. Oracle: canary
+  REFEREE  EXPLOIT CONFIRMED F2: Broken object level authorization (IDOR) (CWE-639)
+           GET /invoices/{invoice_id}. attacker (globex) received 1 canary token owned by acme. Oracle: canary
+  RED      Attack round over: 2 proven
+           18 requests sent
+  SYSTEM   Sandbox sbx-6bad436c45 torn down
+           attack round finished
+  BLUE     F1 round 1: Reject q values that look like SQL injection
+           blue:rules
+  SYSTEM   Sandbox sbx-c6bcf5ebca up
+           verify F1 round 1, in-process, egress denied
+  SYSTEM   Sandbox sbx-c6bcf5ebca torn down
+           verification finished
+  REFEREE  F1 patch rejected at bypass variants
+           variant 1 of 3 bypassed the patch: GET /invoices/search?q=%'/**/OR/**/'%'=' as attacker
+  BLUE     F1 round 2: Bind user input as query parameters instead of formatting it into SQL
+           blue:rules
+  SYSTEM   Sandbox sbx-d2bc15972e up
+           verify F1 round 2, in-process, egress denied
+  SYSTEM   Sandbox sbx-d2bc15972e torn down
+           verification finished
+  REFEREE  F1 patch verified in round 2
+           patch rules, static rescan, rebuild, replay exploit, bypass variants, legitimate use, repo tests
+  BLUE     F2 round 1: Scope the invoices query to user.tenant_id
+           blue:rules
+  SYSTEM   Sandbox sbx-1992d10c6c up
+           verify F2 round 1, in-process, egress denied
+  SYSTEM   Sandbox sbx-1992d10c6c torn down
+           verification finished
+  REFEREE  F2 patch verified in round 1
+           patch rules, static rescan, rebuild, replay exploit, bypass variants, legitimate use, repo tests
+  BLUE     Ratchet: tests/security/test_sp_sqli_search_invoices.py
+           fails before the patch, passes after
+  BLUE     Ratchet: tests/security/test_sp_idor_get_invoice.py
+           fails before the patch, passes after
+  REFEREE  VERDICT FIXED (action_required)
+           F1 is proven, patched, re-attacked and saved as a regression test. F2 is proven, patched, re-attacked and saved as a regression test.
+
+Verdict FIXED (action_required) in 5.9s, expected FIXED.
+Evidence bundle:
+  comment      .sparring-evidence/out/local-invoicely-pr41/comment.md
+  check        .sparring-evidence/out/local-invoicely-pr41/check.json
+  attestation  .sparring-evidence/out/local-invoicely-pr41/attestation.json
+  public_key   .sparring-evidence/out/local-invoicely-pr41/attestation.pub.pem
+  events       .sparring-evidence/out/local-invoicely-pr41/events.jsonl
+  patch        .sparring-evidence/out/local-invoicely-pr41/suggested.patch
+  replay F1    .sparring-evidence/out/local-invoicely-pr41/replay_f1.sh
+  test F1      .sparring-evidence/out/local-invoicely-pr41/regression/test_sp_sqli_search_invoices.py
+  replay F2    .sparring-evidence/out/local-invoicely-pr41/replay_f2.sh
+  test F2      .sparring-evidence/out/local-invoicely-pr41/regression/test_sp_idor_get_invoice.py
+
+Check the signature: sparring verify-attestation .sparring-evidence/out/local-invoicely-pr41/attestation.json --key .sparring-evidence/out/local-invoicely-pr41/attestation.pub.pem

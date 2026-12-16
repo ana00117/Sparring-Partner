@@ -1,0 +1,5 @@
+Valid signature over local/invoicely#41 at 2bbce25216a2
+Verdict FIXED by policy opa@2026.12.1, bout bout-2dd0152d78b9
+  F1 CWE-89 GET /invoices/search: fixed, tests/security/test_sp_sqli_search_invoices.py
+  F2 CWE-639 GET /invoices/{invoice_id}: fixed, tests/security/test_sp_idor_get_invoice.py
+Hash chain intact: 40 events, 1 bout, head 2a580b2db7f60207af0d4a79edd9075f01803b4794e753ba73b8d008ad429537

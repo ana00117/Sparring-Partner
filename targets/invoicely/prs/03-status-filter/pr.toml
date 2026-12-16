@@ -1,0 +1,7 @@
+number = 43
+title = "Filter invoices by status"
+author = "codegen-agent[bot]"
+author_kind = "agent"
+summary = "A decoy. Raw SQL with an f-string ORDER BY looks risky, but the value comes from an allowlist and the filter is parameterized."
+expect = "PASS"
+seeded = []

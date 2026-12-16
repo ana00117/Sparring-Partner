@@ -1,0 +1,7 @@
+number = 44
+title = "Document the local setup"
+author = "sam-docs"
+author_kind = "human"
+summary = "Docs only. Nothing an attacker can reach changed, so the bout is skipped."
+expect = "PASS"
+seeded = []

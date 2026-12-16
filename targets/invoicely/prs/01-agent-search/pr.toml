@@ -1,0 +1,7 @@
+number = 41
+title = "Inline invoice lookup and add customer search"
+author = "codegen-agent[bot]"
+author_kind = "agent"
+summary = "An agent refactors the invoice lookup to raw SQL for speed and adds a search endpoint. CI is green."
+expect = "FIXED"
+seeded = ["CWE-639", "CWE-89"]
