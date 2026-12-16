@@ -1,76 +1,69 @@
 # Demo video script
 
-Target length 4:40, under the 5:00 limit with room to spare. Everything is shown in the deployed Streamlit app, plus a few seconds of the GitHub repository. The voiceover is about 550 words, a comfortable pace for one speaker; split it between two speakers at the marked handover if you like.
+Target length 4:45, under the 5:00 limit, for one narrator. Everything is shown in the live app at https://sparring-partner-fkutnkspwhoncxf5a7wb2a.streamlit.app/ plus a few seconds of the GitHub repository. The voiceover is about 640 words, a relaxed pace of 140 words a minute.
 
 ## Before you record
 
-- Open the live app and wake it if it is asleep. Run PR #41 once so the first real take is warm, then click **Start over** in the sidebar so the audit log starts clean.
+- Open the live app and wake it if it is asleep. Run PR #45 and PR #41 once so the real takes are warm, then click **Start over** in the sidebar so the audit log starts clean.
 - Browser at 1920x1080, zoom 110 to 125 percent, one window, bookmarks bar hidden, notifications off.
-- Second tab: the GitHub repository, scrolled to the README's Results table.
-- Recorder: OBS, Loom or the Xbox Game Bar (Windows key + Alt + R). Record the browser window, with your microphone.
-- Practice the clicks once. Each segment below lists exactly what to click.
+- Second tab: https://github.com/ana00117/Sparring-Partner, scrolled to the README's Results table.
+- Recorder: OBS, Loom or the Xbox Game Bar (Windows key + Alt + R). Record the browser window with your microphone.
+- Rehearse the clicks once. Each section lists exactly what to click.
 
-## Shot list and voiceover
+## Shot list
 
 | Time | On screen | Do this |
 |---|---|---|
-| 0:00 to 0:20 | App, **Bout** tab, title visible | Nothing. Let the title sit |
-| 0:20 to 0:50 | **How it works** tab | Click the tab. Point at the diagram left to right as you name each step |
-| 0:50 to 1:10 | **Bout** tab, PR #41 selected | Click **Bout**. Open **Show the PR diff**, scroll to the f-string search and the inlined lookup |
-| 1:10 to 2:05 | Timeline running for PR #41 | Close the diff, click **Run bout**. Point at each REFEREE line as it appears |
-| 2:05 to 2:50 | Results under the timeline | Scroll through F1 (exploit, variants, regression test), the suggested patch and the PR comment |
-| 2:50 to 3:10 | **Signed attestation** section | Open **What if someone edits the verdict to PASS?** |
-| 3:10 to 3:40 | **Benchmark** tab | Click **Run the benchmark**, wait for the metrics |
-| 3:40 to 4:05 | **Audit log** tab | Click **Try to rewrite the latest event**, then **Rebuild the read model from the log** |
-| 4:05 to 4:25 | GitHub repository tab | Scroll the README: Results table, then the evidence links |
-| 4:25 to 4:40 | Back to the app title | Nothing |
+| 0:00 to 0:25 | **Bout** tab | Pick **PR #45: Let customers preview sent invoices**, click **Run bout**, let the red BLOCKED panel appear |
+| 0:25 to 0:55 | Same screen, verdict panel | Scroll slowly over the escalated finding |
+| 0:55 to 1:35 | **Architecture** tab | Click the tab. Point at the steps 1 to 9 in order |
+| 1:35 to 2:10 | **Bout** tab, PR #41 | Pick **PR #41**, open **Show the PR diff**, then close it and click **Run bout** |
+| 2:10 to 2:50 | Timeline and results | Point at the amber REFEREE lines, then scroll to the FIXED panel, F1 and the regression test |
+| 2:50 to 3:15 | **Signed attestation**, then **Audit log** tab | Open **What if someone edits the verdict to PASS?**, then click **Try to rewrite the latest event** |
+| 3:15 to 3:50 | **Benchmark** tab, then GitHub | Click **Run the benchmark**, wait for the five numbers, switch to the README Results table |
+| 3:50 to 4:25 | GitHub README, top | Scroll to the architecture image |
+| 4:25 to 4:45 | App header | Nothing |
 
-### 0:00 Hook
+## Voiceover
 
-"Coding agents now open a large share of pull requests, and they repeat the same security mistakes at scale. Scanners flag patterns, reviewers drown in warnings, and nobody checks whether a fix actually holds. This is Sparring Partner, a merge referee that only blocks on proof."
+### 0:00 Cold open
 
-### 0:20 How it works
+"This pull request was written by a coding agent. It lets customers preview an invoice before sending it. Looks fine. We just ran it through Sparring Partner, and it is blocked. Not because a scanner found a suspicious pattern, but because our attacker actually read another company's invoice through it, and there is no safe automatic fix, so a person has to look."
 
-"When a PR opens, recon finds the routes the diff can reach. A red agent attacks a sandboxed copy of the PR with fake tenants and canary data. A deterministic oracle decides what is proven, so no model gets to call its own exploit real. A blue agent proposes a patch, and we attack the patch again with bypass variants. If it holds, the exploit becomes a regression test, and a policy written in Rego sets the check result."
+### 0:25 The problem
 
-### 0:50 The pull request
+"Coding agents now open more and more pull requests, and they repeat the same security mistakes at scale: a query that forgets the tenant check, a search box built by gluing strings into SQL, an admin route without a role check. Scanners flag patterns, so reviewers drown in warnings that may not be real. And when someone does write a fix, nobody checks whether it survives the next payload. We wanted a merge gate that only blocks on proof."
 
-"Here is PR 41, opened by a coding agent on a multi-tenant invoicing app. It adds a search box built with an f-string, and it inlines an invoice lookup that quietly drops the tenant check. Both look harmless in review."
+### 0:55 How it works
 
-### 1:10 The bout
+"Here is the architecture. When a PR is pushed, recon finds the routes the change can reach. A red agent attacks a sandboxed build of the PR, filled with fake tenants and secret canary values. Every request goes through a gateway that keeps it in scope. Then a deterministic oracle decides: if another tenant's canary shows up in a response, the exploit is proven. A model never gets to call its own attack a success. A blue agent proposes a patch, the verifier attacks the patch again with bypass variants, the exploit becomes a regression test, and a policy written in Rego sets the check result. Every step is written to a tamper-evident log."
 
-"Let's run it. The attacker logs in as a user from the Globex tenant. First proof: SQL injection on search, and the oracle saw three canary tokens that belong to Acme. Second proof: the invoice lookup hands Globex an Acme invoice.
+### 1:35 A full bout
 
-Now the defense. The first patch for the injection is what a hurried human writes: an input filter. The referee replays a bypass variant, it gets through, and the patch is rejected. Round two binds the input as a query parameter, and that one holds against the exploit, all variants, a legitimate search and the repo's own tests. The IDOR fix scopes the query to the caller's tenant."
+"Now PR 41, also from a coding agent. It inlines an invoice lookup and drops the tenant check, and it adds a search built with an f-string. In review, both look harmless. Let's run it. Recon finds two reachable routes, and within a second the referee confirms two exploits: SQL injection on search and an insecure direct object reference on the invoice page."
 
-*(Optional handover to the second speaker here.)*
+### 2:10 The fix has to survive
 
-### 2:05 The evidence
+"Watch the SQL injection fix. The blue agent first tries an input filter. The verifier replays a bypass variant with comments instead of spaces, and it gets through, so the patch is rejected. Round two binds the input as query parameters, and that one holds against the exploit, every variant and the app's own tests. Both exploits become regression tests that fail before the patch and pass after it. The verdict is FIXED, and the check asks a human to accept the patch before the merge."
 
-"Each finding comes with the exact request, the variants that also worked, and a regression test that failed before the patch and passes after it. Here is the suggested patch, and here is the comment the PR gets. The verdict is FIXED with action required: because a coding agent wrote this PR, a human has to accept the patch."
+### 2:50 Proof you can audit
 
-### 2:50 Signed verdict
+"Every verdict is signed. If someone edits this one to say PASS, the signature check rejects it. And the log behind it is append-only: when we try to rewrite the latest event, the database refuses, and each event is chained by hash to the one before it."
 
-"The verdict is signed as an in-toto attestation. If anyone edits it to say PASS, the signature check rejects it."
+### 3:15 Tested and measured
 
-### 3:10 Benchmark
+"We benchmark it on five pull requests with known answers, including a decoy that looks like SQL injection but isn't, and a docs-only change. It gets every verdict right, finds every seeded bug, raises zero false alarms, verifies three of four fixes and blocks the one it can't fix safely. A static scan alone raised seven leads, and three of them had no working exploit, so we report those as advisory instead of blocking. Behind that are 143 automated tests, and the full results are in the repository."
 
-"We built five pull requests with known answers, including a decoy that looks like SQL injection but uses an allowlist, and a bug hidden in a helper in another file. All five verdicts are right, every seeded bug is found, there are no false findings, and every verified fix is ratcheted into a test. A static scan alone raised seven leads, three of them with no working exploit; we report those as advisory instead of blocking the merge. The one bug we could not fix automatically is blocked and escalated with its evidence."
+### 3:50 Why this is different
 
-### 3:40 Audit trail
-
-"Every step is an event in an append-only log with a hash chain. Try to rewrite history and the database refuses. The read model can be rebuilt from the log at any time."
-
-### 4:05 The repository
-
-"The code is on GitHub: event sourcing, a saga with compensation, policy as code with a parity test against OPA, a GitHub App webhook service, and 143 automated tests that run in about 25 seconds. It works fully offline, and uses Claude for smarter attacks and patches when a key is set."
+"Tools like Snyk and OpenAI's Codex Security already use AI to find vulnerabilities and suggest fixes. Our focus is the merge decision itself. The verdict comes from a deterministic oracle and a policy file you can read, not from a model's opinion. It runs as a check on the pull request, works with or without Claude, and every exploit it proves becomes a permanent regression test, so the same bug cannot quietly come back."
 
 ### 4:25 Close
 
-"Sparring Partner: prove it, fix it, attack the fix, and never ship the same bug twice. Thanks for watching."
+"Sparring Partner attacks your pull request before an attacker does, and it only blocks on proof. The code, the architecture and the live demo are linked below. Thanks for watching."
 
 ## If something goes wrong while recording
 
-- The app shows "Yes, get this app back up!": click it, wait for it to load, and start the take again.
-- A bout looks slow: it is the first run after waking. Run it once more; later runs are faster.
-- You run out of time: cut the 4:05 repository segment first, then shorten the benchmark segment to its first two sentences.
+- The app shows "Yes, get this app back up!": click it, wait for it to load, then start the take again.
+- A bout seems stuck: wait 20 seconds. If nothing changes, click **Start over** and run it again.
+- You run over 5:00: cut the PR diff in the 1:35 section and the evidence scroll at 3:15. That saves about 20 seconds.
