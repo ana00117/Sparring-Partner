@@ -66,7 +66,7 @@ pip install -e ".[dev]"
 sparring demo                   # one PR with a live red, blue and referee timeline
 sparring bench                  # all five PRs, scored
 streamlit run streamlit_app.py  # the web UI on http://localhost:8501
-pytest                          # 143 tests, about 30 seconds
+pytest                          # 143 tests in about 30 seconds; 2 skip without OPA
 ```
 
 `sparring demo` prints the bout as it happens and writes an evidence bundle to `.sparring/out/local-invoicely-pr41/`: the PR comment, the check run, the suggested patch, the regression tests, curl replay scripts, the event log and a signed attestation you can check with `sparring verify-attestation`.

@@ -1,9 +1,28 @@
 [theme]
-base = "light"
-primaryColor = "#c62828"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f5f6f8"
-textColor = "#111827"
+base = "dark"
+primaryColor = "#22d3ee"
+backgroundColor = "#0b1118"
+secondaryBackgroundColor = "#131e2a"
+textColor = "#e3eaf3"
+linkColor = "#67e8f9"
+borderColor = "#24324a"
+showWidgetBorder = true
+baseRadius = "6px"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap, monospace"
+codeBackgroundColor = "#0d151e"
+redColor = "#f87171"
+blueColor = "#60a5fa"
+greenColor = "#4ade80"
+yellowColor = "#fbbf24"
+dataframeHeaderBackgroundColor = "#101923"
+
+[theme.sidebar]
+backgroundColor = "#0d141c"
+secondaryBackgroundColor = "#131e2a"
+
+[client]
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false
