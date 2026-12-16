@@ -10,6 +10,9 @@ Each full check of one pull request is called a **bout**, like a round in a spar
 
 [Architecture](docs/architecture.md) · [Decision records](docs/adr) · [Test and benchmark evidence](docs/evidence) · [Demo video script](docs/demo-video-script.md)
 
+## Demo Video Link
+https://drive.google.com/file/d/1MMvkHuthl5kZdsl5cUZJK_3pdw3H98GG/view?usp=sharing
+
 ## Why
 
 Coding agents now open more and more pull requests, and they reproduce the same mistakes at scale: an inlined query that drops the tenant check, a search box built with an f-string, an admin route without a role check. Scanners flag patterns, so reviewers drown in warnings that may not be exploitable, and nobody checks whether the fix holds against the next payload.
