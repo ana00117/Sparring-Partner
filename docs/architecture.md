@@ -2,76 +2,20 @@
 
 Sparring Partner is a merge gate. When a pull request opens, it attacks the PR's build in a sandbox, proves any exploit with a deterministic oracle, asks a blue agent for a patch, attacks the patch again with bypass variants, turns the exploit into a regression test, and lets a policy written in Rego decide the check-run conclusion. Every step is an event in a hash-chained log, and the verdict is signed.
 
-This document covers the system context, the components, one bout end to end, the state machine, the data model, the design patterns, the security model and how it scales. The decisions behind it are in [docs/adr](adr).
+This document covers the overall architecture, the components, one bout end to end, the state machine, the data model, the design patterns, the security model and how it scales. The decisions behind it are in [docs/adr](adr).
 
-## System context
+## Overview
 
-```mermaid
-flowchart LR
-    dev["Developer or coding agent"] -->|opens PR| gh["GitHub"]
-    gh -->|"pull_request webhook (HMAC signed)"| sp["Sparring Partner"]
-    sp -->|"check run: success, action_required, failure, neutral"| gh
-    sp -->|"PR comment: evidence, suggested patch, regression tests"| gh
-    sp -.->|"optional: attack plans and patches (structured JSON)"| claude["Claude API (claude-opus-5-5)"]
-    sp -.->|"optional: gate.rego evaluation"| opa["OPA"]
-    reviewer["Reviewer"] -->|"reads verdict, verifies attestation"| gh
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="architecture-dark.png">
+  <img alt="Sparring Partner architecture: entry points, orchestration, the nine steps of a bout and the adapters behind ports" src="architecture.png">
+</picture>
 
-Without an API key the red and blue agents run deterministic strategies and fix ladders, and without OPA the gate runs a Python mirror of `gate.rego` that a parity test pins to the Rego file. The oracle, verifier, policy and audit trail never depend on a model.
+The diagram's source is [diagrams/architecture.html](diagrams/architecture.html); the comment at its top has the command that renders both PNGs.
 
-## Components
+A pull request reaches Sparring Partner as a signed GitHub webhook, or as a scenario run from the CLI or the Streamlit app. The runner queues it, and the saga drives one bout through the nine steps in the middle band. Every step is appended to the event store, the projector keeps the read model the API serves, and the verdict goes back to GitHub as a check run and a PR comment.
 
-```mermaid
-flowchart TB
-    subgraph edge["Edge"]
-        webhook["Webhook ACL<br/>service/webhook.py"]
-        api["FastAPI read API<br/>service/app.py"]
-        ui["Streamlit UI<br/>streamlit_app.py"]
-        cli["CLI<br/>cli.py"]
-    end
-    subgraph app["Application"]
-        runner["BoutRunner<br/>queue, workers, bulkheads"]
-        saga["BoutSaga<br/>orchestration and compensation"]
-    end
-    subgraph domain["Domain (no infrastructure imports)"]
-        bout["Bout aggregate<br/>transition table and guards"]
-        events["Versioned domain events"]
-        ports["Ports: Scm, SandboxRuntime, LlmProvider, PolicyEngine"]
-    end
-    subgraph engines["Engines"]
-        recon["Recon<br/>routes, diff reachability, static leads"]
-        red["Red agent + strategies"]
-        gateway["Tool gateway<br/>scope, identities, budget"]
-        oracle["Oracle chain<br/>canary, access matrix"]
-        blue["Blue agent + fix ladders"]
-        verify["Verification pipeline<br/>7 steps"]
-        ratchet["Ratchet<br/>exploit to pytest"]
-        policy["Policy gate + DSSE attestor"]
-    end
-    subgraph infra["Infrastructure adapters"]
-        store["EventStore<br/>SQLite, hash chain, outbox"]
-        projector["Projector<br/>CQRS read model"]
-        sandbox["InProcessRuntime<br/>egress guard"]
-        scm["LocalScm / GitHubScm"]
-        llm["LlmGateway + AnthropicProvider"]
-        opaeng["OpaPolicy / BuiltinPolicy"]
-    end
-    webhook --> runner --> saga
-    ui --> saga
-    cli --> saga
-    api --> projector
-    saga --> bout
-    saga --> recon & red & blue & verify & ratchet & policy
-    red --> gateway --> sandbox
-    red --> oracle
-    verify --> sandbox
-    verify --> oracle
-    red -.-> llm
-    blue -.-> llm
-    policy --> opaeng
-    saga --> store --> projector
-    saga --> scm
-```
+Claude and OPA are optional. Without an API key the red and blue agents run deterministic strategies and fix ladders, and without OPA the gate runs a Python mirror of `gate.rego` that a parity test pins to the Rego file. The oracle, verifier, policy and audit trail never depend on a model.
 
 The composition root (`sparring/container.py`) is the only place that picks adapters for the ports. The CLI, the Streamlit app, the FastAPI service and the tests all build the same container with different settings.
 
@@ -79,6 +23,7 @@ The composition root (`sparring/container.py`) is the only place that picks adap
 |---|---|---|
 | Bout aggregate | `sparring/domain/bout.py` | Validates every event against a transition table before it is stored |
 | Events | `sparring/domain/events.py` | 16 versioned, immutable event types with a registry for parsing |
+| Webhook ACL and read API | `sparring/service/` | Verifies the HMAC signature, dedupes delivery ids, maps `pull_request` payloads to `BoutRequested`; serves the read model |
 | Saga | `sparring/orchestrator/saga.py` | Drives recon, attack, fix rounds, ratchet and verdict; compensates on failure, timeout or cancel |
 | Runner | `sparring/orchestrator/runner.py` | Queue, competing workers, per-installation bulkheads, supersede on new push |
 | Recon | `sparring/recon/` | Extracts FastAPI routes, maps changed lines to reachable routes, raises static leads, ranks hypotheses |
@@ -88,6 +33,7 @@ The composition root (`sparring/container.py`) is the only place that picks adap
 | Blue agent | `sparring/blue/` | Claude patches when enabled, otherwise a ladder of rule-based fixes; patch rules block risky edits |
 | Verifier | `sparring/verify/pipeline.py` | Patch rules, static rescan, rebuild, replay exploit, replay variants, legitimate use, repo tests |
 | Ratchet | `sparring/ratchet/` | Writes a pytest from the exploit and requires it to fail before and pass after the patch |
+| LLM gateway | `sparring/llm/` | Token budget per bout, circuit breaker, secret redaction, structured outputs; the Claude adapter |
 | Policy | `sparring/policy/` | `gate.rego` (OPA) or its mirror, PR comment rendering, DSSE/in-toto attestation with Ed25519 |
 | Event store | `sparring/eventstore/` | Append-only SQLite log, SHA-256 hash chain, outbox relay, idempotent consumers, projector |
 | Sandbox | `sparring/sandbox/` | Loads the target under a private module alias, ASGI transport with no sockets, audit-hook egress guard |
@@ -123,14 +69,18 @@ sequenceDiagram
     RC-->>S: routes, hypotheses, leads
     S->>ES: ReconCompleted
     S->>SB: boot PR head with fresh canaries
+    S->>ES: SandboxReady
+    S->>RA: hypotheses, gateway
     loop each hypothesis
         RA->>G: request
         G->>SB: in-scope request only
         SB-->>RA: response
         RA->>O: judge
         O-->>RA: proof or nothing
+        RA-->>S: AttackAttempted, ExploitConfirmed
+        S->>ES: append as it happens
     end
-    S->>ES: AttackAttempted..., ExploitConfirmed, AttackRoundCompleted
+    S->>ES: AttackRoundCompleted, SandboxTornDown
     loop up to max_rounds per finding
         S->>BA: finding, history of rejected patches
         BA-->>S: patch
@@ -148,37 +98,36 @@ sequenceDiagram
     S->>GH: complete check run, post comment
 ```
 
-A finding that no patch survives is escalated, and the PR is blocked with the evidence. A PR where nothing is proven passes, and any static leads that could not be exploited are listed as advisory instead of blocking.
+A finding that no patch survives, or that the blue agent has no candidate fix for, is escalated, and the PR is blocked with the evidence. A PR where nothing is proven passes, and any static leads that could not be exploited are listed as advisory instead of blocking. If a newer commit is pushed while a bout runs, the runner cancels it, the saga tears down its sandboxes and the old check run is closed as `cancelled`.
 
 ## Bout state machine
 
 ```mermaid
 stateDiagram-v2
     [*] --> Requested: BoutRequested
-    Requested --> Reconned: ReconCompleted
-    Reconned --> Judged: VerdictIssued (skipped, PASS only)
-    Reconned --> Attacking: SandboxReady
-    Attacking --> Attacking: AttackAttempted, ExploitConfirmed
-    Attacking --> Fixing: AttackRoundCompleted
-    Fixing --> Verifying: PatchProposed (round n+1, n < max)
-    Verifying --> Fixing: PatchVerified or PatchRejected
-    Fixing --> Fixing: FindingEscalated, RegressionTestSynthesized
+    state Running {
+        Requested --> Reconned: ReconCompleted
+        Reconned --> Attacking: SandboxReady
+        Attacking --> Attacking: AttackAttempted, ExploitConfirmed
+        Attacking --> Fixing: AttackRoundCompleted
+        Fixing --> Fixing: FindingEscalated, RegressionTestSynthesized
+        Fixing --> Verifying: PatchProposed (next round, within max_rounds)
+        Verifying --> Verifying: SandboxReady
+        Verifying --> Fixing: PatchVerified or PatchRejected
+    }
+    Reconned --> Judged: VerdictIssued (skipped bout, PASS only)
     Fixing --> Judged: VerdictIssued
-    Requested --> Compensated: BoutCompensated
-    Reconned --> Compensated: BoutCompensated
-    Attacking --> Compensated: BoutCompensated
-    Fixing --> Compensated: BoutCompensated
-    Verifying --> Compensated: BoutCompensated
+    Running --> Compensated: BoutCompensated
+    Running --> Cancelled: BoutCancelled
     Compensated --> Judged: VerdictIssued (INCONCLUSIVE only)
-    Requested --> Cancelled: BoutCancelled
-    Attacking --> Cancelled: BoutCancelled
-    Fixing --> Cancelled: BoutCancelled
-    Verifying --> Cancelled: BoutCancelled
+    Compensated --> Cancelled: BoutCancelled
     Judged --> [*]
     Cancelled --> [*]
 ```
 
-Guards inside the aggregate make illegal outcomes impossible to record: a bout with findings cannot PASS, FIXED needs every finding fixed, BLOCKED needs a proven finding, rounds must be consecutive and within budget, a regression test is only accepted for a fixed finding, and a verification result must match the patch under verification. A property-based test (`tests/test_bout.py`) walks the machine with hundreds of random event sequences and checks these invariants after every step.
+`BoutCompensated` and `BoutCancelled` can arrive in any running state, and a compensated bout can still be cancelled. `SandboxTornDown` and `AgentCallRecorded` are accepted in any state once the bout has started and do not change it, so cleanup and model-call records can land after the verdict. The transition table is `_TRANSITIONS` in `sparring/domain/bout.py`.
+
+Guards inside the aggregate make illegal outcomes impossible to record: a verdict needs every finding resolved, a bout with findings cannot PASS, FIXED needs every finding fixed, BLOCKED needs a proven finding, rounds must be consecutive and within budget, a regression test is only accepted for a fixed finding, and a verification result must match the patch under verification. A property-based test (`tests/test_bout.py`) walks the machine with hundreds of random event sequences and checks these invariants after every step.
 
 ## Data model: event sourcing and CQRS
 
@@ -228,7 +177,7 @@ Sparring Partner runs untrusted code (the PR) and listens to untrusted text (mod
 |---|---|---|
 | A prompt-injected red agent tries to attack something else | Every request goes through the tool gateway: route scope from this diff, known identities only, no auth or host headers, plain paths only, request budget | `gateway/gateway.py`, test `test_a_hijacked_red_agent_still_cannot_leave_scope` |
 | A model claims an exploit that did not happen | Only deterministic oracles can confirm: a canary token owned by another tenant in the response, or a 2xx from a route the caller's role is not allowed to use. Canaries carry a fresh per-sandbox nonce | `oracle/oracles.py`, `sandbox/inprocess.py` |
-| A blue patch smuggles in a backdoor | Patch rules (blast radius, no test edits, no CI or dependency files, no `os`/`subprocess`/`socket` imports, no `eval`/`exec`/`getattr`, size cap), then a static rescan, then re-attack with the exploit and its bypass variants, a legitimate-use control probe and the repo's tests | `blue/rules.py`, `verify/pipeline.py` |
+| A blue patch smuggles in a backdoor | Patch rules (blast radius, no test edits, no CI, dependency or gate config files, no `os`, `subprocess`, `socket` or other system imports, no `eval`, `exec`, `open` or `getattr`, a 60-line cap), then a static rescan, then re-attack with the exploit and its bypass variants, a legitimate-use control probe and the repo's tests | `blue/rules.py`, `verify/pipeline.py` |
 | A patch that only blocks the exact payload | Bypass variants are confirmed on the vulnerable build and replayed against every patch | `red/agent.py`, `verify/pipeline.py`, test `test_agent_pr_findings_are_fixed_and_ratcheted` |
 | Target code reaches the network or spawns processes | Requests use an in-memory ASGI transport with no socket. An audit hook refuses `socket.connect`, DNS, `subprocess` and `os.system` while sandboxed code runs, and always inside the pytest subprocess | `sandbox/egress.py`, `sandbox/pytest_guard.py` |
 | Secrets leak to the target or the model | Repo tests run with a scrubbed environment (no API keys or tokens). Prompts are redacted for private keys, cloud keys, GitHub tokens and password assignments | `ratchet/runner.py`, `llm/gateway.py` |
@@ -245,7 +194,7 @@ Sparring Partner runs untrusted code (the PR) and listens to untrusted text (mod
 - **Load leveling.** Webhooks only enqueue and return 202. Workers pull from the queue, so a burst of pushes becomes queue depth, not timeouts (`/api/health` reports depth and running bouts).
 - **Bulkheads.** Each GitHub installation gets its own concurrency limit, so a busy monorepo cannot starve other customers.
 - **Supersede.** A new push to the same PR cancels the running bout for the old commit and skips queued ones, which saves the most expensive work.
-- **Budgets everywhere.** Requests per bout, tokens per bout, a timeout per step and per bout, and a circuit breaker on the model API.
+- **Budgets everywhere.** Requests per bout, tokens per bout, timeouts for sandbox boot, each pytest run and the whole bout, and a circuit breaker on the model API.
 - **Cheap where it can be.** Recon skips PRs with no reachable route (docs-only PRs finish in milliseconds), and the static leads only rank hypotheses: they never block a merge on their own.
 - **Measured.** `sparring bench` runs all scenarios. Offline, a full bout with two findings, three fix rounds and two ratcheted tests takes about 6 seconds, most of it in pytest subprocesses; see [evidence/bench.txt](evidence/bench.txt).
 

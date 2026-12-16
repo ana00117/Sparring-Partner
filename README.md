@@ -8,38 +8,31 @@ A proof-gated merge referee for pull requests. An attacker agent probes the PR's
 
 ## Why
 
-Coding agents now open a large share of pull requests, and they reproduce the same mistakes at scale: an inlined query that drops the tenant check, a search box built with an f-string, an admin route without a role check. Scanners flag patterns, so reviewers drown in warnings that may not be exploitable, and nobody checks whether the fix holds against the next payload.
+Coding agents now open more and more pull requests, and they reproduce the same mistakes at scale: an inlined query that drops the tenant check, a search box built with an f-string, an admin route without a role check. Scanners flag patterns, so reviewers drown in warnings that may not be exploitable, and nobody checks whether the fix holds against the next payload.
 
 Sparring Partner only blocks a merge on proof. It runs the PR, attacks it, and shows the request that leaked another tenant's data. Then it fixes the bug, attacks the fix with bypass variants, and leaves a regression test behind so the bug cannot come back quietly.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    pr["PR opened"] --> recon["Recon<br/>routes the diff reaches"]
-    recon --> red["Red agent<br/>attacks a sandboxed build"]
-    red --> oracle{"Oracle<br/>proof?"}
-    oracle -- no --> pass["PASS"]
-    oracle -- yes --> blue["Blue agent<br/>proposes a patch"]
-    blue --> verify{"Re-attack the patch<br/>exploit, variants,<br/>legit use, repo tests"}
-    verify -- rejected --> blue
-    verify -- verified --> ratchet["Ratchet<br/>exploit becomes a test"]
-    verify -- out of rounds --> blocked["BLOCKED"]
-    ratchet --> fixed["FIXED<br/>patch waits for review"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
+  <img alt="Sparring Partner architecture: entry points, orchestration, the nine steps of a bout and the adapters behind ports" src="docs/architecture.png">
+</picture>
 
-1. **Recon** extracts the HTTP routes, maps the changed lines to the routes that reach them (directly or through a helper), and ranks attack hypotheses. Static leads only rank hypotheses; they never block a merge on their own.
-2. The **red agent** attacks a fresh copy of the PR with synthetic tenants and canary tokens. Every request goes through a gateway that enforces route scope, identities and a budget.
-3. A deterministic **oracle** decides what is proven: another tenant's canary token in a response, or a 2xx from a route the caller's role may not use. A model never decides that.
-4. The **blue agent** proposes a patch. The **verifier** applies it in a new sandbox, replays the exploit and its bypass variants, checks that legitimate use still works and runs the repo's tests. A rejected patch goes back with the reason, for up to three rounds.
-5. The **ratchet** writes a pytest from the exploit and keeps it only if it fails before the patch and passes after it.
-6. The **policy gate** (`gate.rego`) turns the evidence into a check-run conclusion, and the verdict is signed as an in-toto attestation. Every step is an event in a hash-chained, append-only log.
+Every component and pattern is explained in [docs/architecture.md](docs/architecture.md). The diagram's source is [docs/diagrams/architecture.html](docs/diagrams/architecture.html). The numbers below match the steps in the diagram.
+
+1. **Recon (1)** extracts the HTTP routes, maps the changed lines to the routes that reach them (directly or through a helper), and ranks attack hypotheses. Static leads only rank hypotheses; they never block a merge on their own.
+2. The **red agent (2)** attacks a fresh copy of the PR in a **sandbox (4)** seeded with synthetic tenants and canary tokens. Every request goes through the **tool gateway (3)**, which enforces route scope, identities and a budget.
+3. A deterministic **oracle (5)** decides what is proven: another tenant's canary token in a response, or a 2xx from a route the caller's role may not use. A model never decides that.
+4. The **blue agent (6)** proposes a patch. The **verifier (7)** applies it in a new sandbox, replays the exploit and its bypass variants, checks that legitimate use still works and runs the repo's tests. A rejected patch goes back with the reason, for up to three rounds.
+5. The **ratchet (8)** writes a pytest from the exploit and keeps it only if it fails before the patch and passes after it.
+6. The **policy gate (9)**, `gate.rego`, turns the evidence into a check-run conclusion, and the verdict is signed as an in-toto attestation. Every step is an event in a hash-chained, append-only log.
 
 | Verdict | Check conclusion | Meaning |
 |---|---|---|
 | PASS | success | No exploit proven. Unproven static leads are listed as advisory |
-| FIXED | action_required | Exploits proven and fixed; the patch and the regression tests wait for a human |
-| BLOCKED | failure | A proven exploit has no verified fix |
+| FIXED | action_required | Exploits proven and fixed; the patch and the regression tests wait for a human. A repo can set `auto_commit` to get success instead, except on PRs written by a coding agent |
+| BLOCKED | failure | A proven exploit has no verified fix, or its regression test did not hold |
 | INCONCLUSIVE | failure (or neutral if the repo fails open) | The bout did not finish, or the budget ran out |
 
 The agents use Claude (`claude-opus-5-5`) when an API key is set. Without one they run deterministic strategies and fix ladders, and everything works offline. The oracle, the verifier and the policy are the same either way.
@@ -73,10 +66,10 @@ pip install -e ".[dev]"
 sparring demo                   # one PR with a live red, blue and referee timeline
 sparring bench                  # all five PRs, scored
 streamlit run streamlit_app.py  # the web UI on http://localhost:8501
-pytest                          # 143 tests, about 25 seconds
+pytest                          # 143 tests, about 30 seconds
 ```
 
-`sparring demo` prints the bout as it happens and writes an evidence bundle: the PR comment, the check run, the suggested patch, the regression tests, curl replay scripts, the event log and a signed attestation you can check with `sparring verify-attestation`.
+`sparring demo` prints the bout as it happens and writes an evidence bundle to `.sparring/out/local-invoicely-pr41/`: the PR comment, the check run, the suggested patch, the regression tests, curl replay scripts, the event log and a signed attestation you can check with `sparring verify-attestation`.
 
 | Command | What it does |
 |---|---|
@@ -103,7 +96,7 @@ The repository is ready to deploy as is: the entry file is `streamlit_app.py` at
    - **App URL:** optional. Type a subdomain such as `sparring-partner` to get `https://sparring-partner.streamlit.app` if it is free.
 4. Click **Advanced settings**. Set **Python version** to **3.12**. Leave **Secrets** empty to run the offline agents. Click **Save**.
 5. Click **Deploy**. The first build installs the requirements and takes a few minutes; the logs show progress on the right.
-6. When the app opens, pick a pull request, click **Run bout** and watch the timeline. PR #41 runs the full loop (two exploits, three fix rounds, two regression tests) in a few seconds. The **Benchmark** tab runs all five.
+6. When the app opens, pick a pull request, click **Run bout** and watch the timeline. PR #41 runs the full loop: two exploits, three fix rounds and two regression tests. The **Benchmark** tab runs all five.
 7. Copy the app URL from the browser. That is the live link.
 
 Notes:
@@ -111,7 +104,7 @@ Notes:
 - To change the Python version later you have to delete the app and deploy it again with the same settings. Pick 3.12 the first time.
 - Apps with no traffic for 12 hours go to sleep. Anyone who opens the link can wake it with **Yes, get this app back up!**, so open it yourself shortly before judging.
 - To let Claude drive the agents, add `ANTHROPIC_API_KEY = "your key"` under **Secrets** (in the app's settings after deploying, or in step 4). A public app with a key lets every visitor spend tokens; each bout is capped by `SPARRING_TOKEN_BUDGET`, but keep the app private or leave the key out for the public demo.
-- If the app shows an error after a change, open **Manage app** in the lower-right corner and click **Reboot**.
+- If the app shows an error after a change, click **Manage app** in the lower-right corner, open the three-dot menu and click **Reboot app**.
 
 ## Using Claude
 
@@ -148,6 +141,7 @@ The prototype's sandbox runs the PR in-process. That is fine for the demo target
 | Variable | Default | Meaning |
 |---|---|---|
 | `SPARRING_DATA` | `.sparring` | State directory: event log, read model, keys, evidence |
+| `SPARRING_TARGETS` | `targets` | Directory with the demo app and its PR scenarios |
 | `SPARRING_LLM` | `auto` | `auto`, `claude` or `off` |
 | `SPARRING_POLICY` | `auto` | `auto` (OPA if installed), `opa` or `builtin` |
 | `SPARRING_OPA` | | Path to the `opa` binary if it is not on `PATH` |
@@ -160,6 +154,8 @@ The prototype's sandbox runs the PR in-process. That is fine for the demo target
 | `SPARRING_WORKERS` | `4` | Concurrent bouts |
 | `SPARRING_PER_INSTALLATION` | `2` | Concurrent bouts per GitHub installation |
 | `SPARRING_WEBHOOK_SECRET` | | Required for the webhook endpoint |
+| `SPARRING_GITHUB_APP_ID` | | GitHub App id; with the key below it turns on GitHub mode |
+| `SPARRING_GITHUB_PRIVATE_KEY` | | Path to the GitHub App private key (PEM) |
 | `SPARRING_KEEP_WORKSPACES` | | Set to `1` to keep bout workspaces for debugging |
 
 </details>
@@ -194,11 +190,11 @@ sparring/
   scm/           local scenarios and the GitHub App adapter
   llm/           LLM gateway and the Claude adapter
   service/       FastAPI webhook and read API
-  cli.py, demo.py, timeline.py, container.py, config.py
+  cli.py, demo.py, timeline.py, workspace.py, container.py, config.py
 streamlit_app.py web UI
 targets/         Invoicely, the deliberately vulnerable demo app, and five PR scenarios
 tests/           test suite
-docs/            architecture, decision records, evidence, demo video script
+docs/            architecture (with the diagram and its source), decision records, evidence, demo video script
 ```
 
 ## Team

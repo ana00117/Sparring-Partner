@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<!--
+Source of docs/architecture.png and docs/architecture-dark.png. Render from the repository root with:
+  google-chrome --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=1200,940 \
+    --virtual-time-budget=3000 --screenshot=docs/architecture.png docs/diagrams/architecture.html
+Add #dark to the file URL (file://$PWD/docs/diagrams/architecture.html#dark) for the dark version.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sparring Partner architecture</title>
+<style>
+  :root {
+    --bg: #ffffff; --band: #f5f7fa; --band-line: #e1e6ed; --box: #ffffff; --box-line: #c5ceda;
+    --text: #111827; --muted: #556275; --arrow: #6b7787;
+    --red: #c62828; --blue: #1565c0; --ref: #a15c00; --pass: #2e7d32; --gray: #6b7280;
+  }
+  :root.dark {
+    --bg: #0b1118; --band: #101923; --band-line: #1f2b3a; --box: #131e2a; --box-line: #2b3b4f;
+    --text: #e3eaf3; --muted: #93a3b8; --arrow: #74869c;
+    --red: #f87171; --blue: #60a5fa; --ref: #fbbf24; --pass: #4ade80; --gray: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); width: 1200px; height: 940px; overflow: hidden; }
+  #canvas { position: relative; width: 1200px; height: 940px; background: var(--bg); color: var(--text);
+    font: 13px/1.35 Inter, "DejaVu Sans", sans-serif; }
+  .title { position: absolute; left: 28px; top: 22px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .subtitle { position: absolute; left: 28px; top: 54px; font-size: 14px; color: var(--muted); }
+  .legend { position: absolute; right: 28px; top: 28px; display: flex; gap: 18px; font-size: 12.5px; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 7px; }
+  .legend i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--box-line); background: var(--box); }
+  .legend .red { border-left: 5px solid var(--red); }
+  .legend .blue { border-left: 5px solid var(--blue); }
+  .legend .ref { border-left: 5px solid var(--ref); }
+  .legend .opt { border-style: dashed; }
+  .band { position: absolute; left: 28px; width: 1144px; background: var(--band); border: 1px solid var(--band-line);
+    border-radius: 14px; }
+  .band > .label { position: absolute; left: 16px; top: 10px; font-size: 11.5px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .band > .note { position: absolute; right: 16px; top: 10px; font-size: 12.5px; color: var(--muted); }
+  .box { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    padding: 8px 12px; background: var(--box); border: 1.5px solid var(--box-line); border-radius: 10px; }
+  .box b { font-size: 15px; font-weight: 650; }
+  .box small { font-size: 12.5px; color: var(--muted); }
+  .box b em { font-style: normal; color: var(--muted); font-weight: 600; margin-right: 6px; }
+  .box.red { border-left: 5px solid var(--red); } .box.red b { color: var(--red); }
+  .box.blue { border-left: 5px solid var(--blue); } .box.blue b { color: var(--blue); }
+  .box.ref { border-left: 5px solid var(--ref); } .box.ref b { color: var(--ref); }
+  .box.ext { border-style: dashed; background: var(--bg); }
+  .verdicts { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+  .verdicts span { font-weight: 700; margin-right: 4px; }
+  code { font: 12px "JetBrains Mono", monospace; }
+  svg { position: absolute; inset: 0; overflow: visible; }
+  .tag { position: absolute; transform: translate(-50%, -50%); padding: 0 5px; font-size: 12px; color: var(--muted);
+    background: var(--bg); white-space: nowrap; }
+  .tag.on-band { background: var(--band); }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <div class="title">Sparring Partner architecture</div>
+  <div class="subtitle">A merge is blocked only on proof: a reproduced exploit, a fix that survives re-attack, a signed record.</div>
+  <div class="legend">
+    <span><i class="red"></i>Attacker</span>
+    <span><i class="blue"></i>Defender</span>
+    <span><i class="ref"></i>Referee, deterministic</span>
+    <span><i class="opt"></i>External or optional</span>
+  </div>
+
+  <div class="box ext" id="github" style="left:28px;top:122px;width:156px;height:78px">
+    <b>GitHub</b><small>Sends pull_request webhooks</small>
+  </div>
+
+  <div class="band" style="top:96px;left:214px;width:958px;height:122px"><div class="label">Entry points</div></div>
+  <div class="box" id="webhook" style="left:250px;top:122px;width:214px;height:78px">
+    <b>Webhook ACL</b><small>HMAC check, delivery dedupe, payload to BoutRequested</small>
+  </div>
+  <div class="box" id="ui" style="left:482px;top:122px;width:214px;height:78px">
+    <b>Streamlit app</b><small>Bouts, benchmark and audit</small>
+  </div>
+  <div class="box" id="cli" style="left:714px;top:122px;width:214px;height:78px">
+    <b>CLI</b><small>Demo, benchmark, audit and signature checks</small>
+  </div>
+  <div class="box" id="api" style="left:946px;top:122px;width:210px;height:78px">
+    <b>Read API</b><small>FastAPI over the read model: bouts, ratchet, audit</small>
+  </div>
+
+  <div class="band" style="top:254px;height:122px"><div class="label">Orchestration</div></div>
+  <div class="box" id="runner" style="left:250px;top:280px;width:214px;height:78px">
+    <b>BoutRunner</b><small>Queue, workers, bulkhead per installation, supersede</small>
+  </div>
+  <div class="box" id="saga" style="left:556px;top:280px;width:300px;height:78px">
+    <b>BoutSaga</b><small>Runs each step with timeouts, compensates on failure or cancel</small>
+  </div>
+  <div class="box" id="aggregate" style="left:924px;top:280px;width:232px;height:78px">
+    <b>Bout aggregate</b><small>Transition table and guards reject illegal events</small>
+  </div>
+
+  <div class="band" id="bout" style="top:412px;height:296px">
+    <div class="label">One bout per pushed commit</div>
+    <div class="note">Models only propose. The oracle, verifier and gate decide.</div>
+  </div>
+  <div class="box" id="recon" style="left:44px;top:444px;width:190px;height:78px">
+    <b><em>1</em>Recon</b><small>Routes the diff reaches, ranked hypotheses</small>
+  </div>
+  <div class="box red" id="red" style="left:274px;top:444px;width:190px;height:78px">
+    <b><em>2</em>Red agent</b><small>Payloads and bypass variants per bug class</small>
+  </div>
+  <div class="box" id="gateway" style="left:504px;top:444px;width:190px;height:78px">
+    <b><em>3</em>Tool gateway</b><small>Route scope, known identities, request budget</small>
+  </div>
+  <div class="box" id="sandbox" style="left:734px;top:444px;width:190px;height:78px">
+    <b><em>4</em>Sandbox</b><small>PR build, canary tenants, no network</small>
+  </div>
+  <div class="box ref" id="oracle" style="left:964px;top:444px;width:190px;height:78px">
+    <b><em>5</em>Oracle</b><small>Proof: a foreign canary or a forbidden 2xx</small>
+  </div>
+  <div class="box blue" id="blue" style="left:44px;top:578px;width:190px;height:78px">
+    <b><em>6</em>Blue agent</b><small>Patch from a fix ladder, or from Claude</small>
+  </div>
+  <div class="box ref" id="verifier" style="left:274px;top:578px;width:190px;height:78px">
+    <b><em>7</em>Verifier</b><small>Re-attacks the patch in a fresh sandbox</small>
+  </div>
+  <div class="box" id="ratchet" style="left:504px;top:578px;width:190px;height:78px">
+    <b><em>8</em>Ratchet</b><small>Exploit becomes a test: fails before, passes after</small>
+  </div>
+  <div class="box ref" id="gate" style="left:734px;top:578px;width:190px;height:78px">
+    <b><em>9</em>Policy gate</b><small><code>gate.rego</code> picks the verdict, then it is signed</small>
+  </div>
+  <div class="box" id="verdict" style="left:964px;top:572px;width:190px;height:90px">
+    <div class="verdicts">
+      <div><span style="color:var(--pass)">PASS</span> success</div>
+      <div><span style="color:var(--blue)">FIXED</span> action_required</div>
+      <div><span style="color:var(--red)">BLOCKED</span> failure</div>
+      <div><span style="color:var(--gray)">INCONCLUSIVE</span> failure</div>
+    </div>
+  </div>
+
+  <div class="band" style="top:744px;height:116px"><div class="label">Adapters behind ports</div></div>
+  <div class="box" id="scm" style="left:44px;top:774px;width:160px;height:72px">
+    <b>SCM</b><small>Checkout, check runs, PR comments</small>
+  </div>
+  <div class="box" id="runtime" style="left:234px;top:774px;width:160px;height:72px">
+    <b>Sandbox runtime</b><small>In-process ASGI, egress guard</small>
+  </div>
+  <div class="box" id="llm" style="left:424px;top:774px;width:160px;height:72px">
+    <b>LLM gateway</b><small>Token budget, circuit breaker, redaction</small>
+  </div>
+  <div class="box" id="engine" style="left:614px;top:774px;width:160px;height:72px">
+    <b>Policy engine</b><small>OPA or its Python mirror, Ed25519 signer</small>
+  </div>
+  <div class="box" id="store" style="left:804px;top:774px;width:160px;height:72px">
+    <b>Event store</b><small>SQLite, append-only, hash chain, outbox</small>
+  </div>
+  <div class="box" id="projector" style="left:994px;top:774px;width:160px;height:72px">
+    <b>Projector</b><small>CQRS read model, rebuildable</small>
+  </div>
+
+  <div class="box ext" id="ghapi" style="left:44px;top:884px;width:160px;height:42px"><b>GitHub API</b></div>
+  <div class="box ext" id="claude" style="left:424px;top:884px;width:160px;height:42px"><b>Claude API</b></div>
+  <div class="box ext" id="opa" style="left:614px;top:884px;width:160px;height:42px"><b>OPA</b></div>
+  <svg id="wires"></svg>
+</div>
+<script>
+  if (location.hash === "#dark") document.documentElement.classList.add("dark");
+  const canvas = document.getElementById("canvas");
+  const svg = document.getElementById("wires");
+  const NS = "http://www.w3.org/2000/svg";
+  const color = getComputedStyle(document.documentElement).getPropertyValue("--arrow").trim();
+
+  function box(id) {
+    const r = document.getElementById(id).getBoundingClientRect();
+    const c = canvas.getBoundingClientRect();
+    return { l: r.left - c.left, r: r.right - c.left, t: r.top - c.top, b: r.bottom - c.top };
+  }
+
+  function at(id, side, f = 0.5) {
+    const b = box(id);
+    if (side === "l") return [b.l, b.t + (b.b - b.t) * f];
+    if (side === "r") return [b.r, b.t + (b.b - b.t) * f];
+    if (side === "t") return [b.l + (b.r - b.l) * f, b.t];
+    return [b.l + (b.r - b.l) * f, b.b];
+  }
+
+  function marker(name, orient) {
+    const m = document.createElementNS(NS, "marker");
+    Object.entries({ id: name, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient })
+      .forEach(([k, v]) => m.setAttribute(k, v));
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", "M0,0 L10,5 L0,10 z");
+    p.setAttribute("fill", color);
+    m.appendChild(p);
+    return m;
+  }
+
+  const defs = document.createElementNS(NS, "defs");
+  defs.append(marker("head", "auto"), marker("tail", "auto-start-reverse"));
+  svg.appendChild(defs);
+
+  function rounded(points, radius = 9) {
+    let d = `M${points[0][0]},${points[0][1]}`;
+    for (let i = 1; i < points.length - 1; i++) {
+      const [px, py] = points[i - 1], [x, y] = points[i], [nx, ny] = points[i + 1];
+      const r = Math.min(radius, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2);
+      const a = [x - Math.sign(x - px) * r, y - Math.sign(y - py) * r];
+      const b = [x + Math.sign(nx - x) * r, y + Math.sign(ny - y) * r];
+      d += ` L${a[0]},${a[1]} Q${x},${y} ${b[0]},${b[1]}`;
+    }
+    const last = points[points.length - 1];
+    return d + ` L${last[0]},${last[1]}`;
+  }
+
+  function wire(points, { dashed = false, both = false } = {}) {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", rounded(points));
+    p.setAttribute("fill", "none");
+    p.setAttribute("stroke", color);
+    p.setAttribute("stroke-width", "1.6");
+    p.setAttribute("marker-end", "url(#head)");
+    if (both) p.setAttribute("marker-start", "url(#tail)");
+    if (dashed) p.setAttribute("stroke-dasharray", "5 4");
+    svg.appendChild(p);
+  }
+
+  function tag(text, x, y, onBand = false) {
+    const t = document.createElement("div");
+    t.className = onBand ? "tag on-band" : "tag";
+    t.textContent = text;
+    t.style.left = `${x}px`;
+    t.style.top = `${y}px`;
+    canvas.appendChild(t);
+  }
+
+  function straight(from, to, options) { wire([from, to], options); }
+
+  straight(at("github", "r"), at("webhook", "l"));
+
+  const [wx] = at("webhook", "b");
+  straight([wx, box("webhook").b], [wx, box("runner").t]);
+  tag("BoutRequested", wx + 52, 236);
+
+  for (const id of ["ui", "cli"]) {
+    const [x] = at(id, "b");
+    straight([x, box(id).b], [x, box("saga").t]);
+  }
+  tag("run a bout", (at("ui", "b")[0] + at("cli", "b")[0]) / 2, 236);
+
+  straight(at("runner", "r"), at("saga", "l"));
+  straight(at("saga", "r"), at("aggregate", "l"), { both: true });
+
+  const [sx] = at("saga", "b");
+  straight([sx, box("saga").b], [sx, 412]);
+  tag("drives every step", sx + 64, 394);
+
+  [["recon", "red"], ["red", "gateway"], ["gateway", "sandbox"], ["sandbox", "oracle"],
+   ["blue", "verifier"], ["verifier", "ratchet"], ["ratchet", "gate"], ["gate", "verdict"]]
+    .forEach(([a, b]) => straight(at(a, "r"), at(b, "l")));
+
+  const rowGap = box("oracle").b;
+  const proofX = box("oracle").l + 40;
+  const blueX = at("blue", "t")[0];
+  wire([[proofX, rowGap], [proofX, rowGap + 18], [blueX, rowGap + 18], [blueX, box("blue").t]]);
+  tag("exploit proven", 560, rowGap + 18, true);
+
+  const passX = box("oracle").r - 36;
+  const gateX = at("gate", "t")[0];
+  wire([[passX, rowGap], [passX, rowGap + 40], [gateX, rowGap + 40], [gateX, box("gate").t]]);
+  tag("nothing proven", 1010, rowGap + 40, true);
+
+  const below = box("verifier").b + 22;
+  const verifierX = at("verifier", "b")[0];
+  wire([[verifierX, box("verifier").b], [verifierX, below], [blueX, below], [blueX, box("blue").b]]);
+  tag("rejected: next round, up to 3", (verifierX + blueX) / 2, below, true);
+
+  const [storeX] = at("store", "t");
+  straight([storeX, 708], [storeX, box("store").t]);
+  tag("every step is an event", storeX + 80, 726);
+
+  straight(at("store", "r"), at("projector", "l"));
+
+  const apiY = at("api", "r")[1];
+  const projectorY = at("projector", "r")[1];
+  wire([at("api", "r"), [1186, apiY], [1186, projectorY], at("projector", "r")]);
+
+  straight(at("scm", "b"), at("ghapi", "t"));
+  straight(at("llm", "b"), at("claude", "t"), { dashed: true });
+  straight(at("engine", "b"), at("opa", "t"), { dashed: true });
+  tag("optional", at("llm", "b")[0] + 34, 865);
+  tag("optional", at("engine", "b")[0] + 34, 865);
+</script>
+</body>
+</html>
